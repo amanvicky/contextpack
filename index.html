@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ContextPack — the densest context for your coding agent</title>
+<meta name="description" content="Paste a GitHub repo and your task. ContextPack prunes redundant code and injects the cross-file definitions your coding agent actually needs, inside your token budget. Based on SaraCoder (arXiv:2508.10068).">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">▦</span> ContextPack</div>
+  <nav>
+    <a href="#how">How it works</a>
+    <a href="https://arxiv.org/abs/2508.10068" target="_blank" rel="noopener">Paper</a>
+    <a href="https://github.com/amanvicky/contextpack" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <h1>Paste a repo + your task.<br>Get the densest context pack for your coding agent.</h1>
+  <p>Plain retrieval fills your token budget with near-duplicate code and drops the
+     cross-file definitions that matter. ContextPack prunes in stages, then spends the
+     freed tokens on exactly those definitions. No sign-up, no API keys.</p>
+</section>
+
+<main class="layout">
+  <aside class="panel controls">
+    <label>GitHub repo
+      <input id="repo" type="text" placeholder="owner/repo or github.com/owner/repo" value="amanvicky/safeinstall">
+    </label>
+    <label>Your task
+      <textarea id="task" rows="3" placeholder="e.g. fix the login session timeout">check how package safety scoring and typosquat detection work</textarea>
+    </label>
+    <label>File you're editing (optional)
+      <input id="target" type="text" placeholder="src/auth.py">
+    </label>
+    <label>Model preset
+      <select id="preset">
+        <option value="8000">Claude / Codex — focused (8k)</option>
+        <option value="16000">Claude — roomy (16k)</option>
+        <option value="32000">Large context (32k)</option>
+        <option value="4000">Small / local model (4k)</option>
+        <option value="custom">Custom budget</option>
+      </select>
+    </label>
+    <label>Token budget <span id="budgetLabel" class="pill">8,000</span>
+      <input id="budget" type="range" min="2000" max="64000" step="1000" value="8000">
+    </label>
+    <label>Definition share <span id="defShareLabel" class="pill">25%</span>
+      <input id="defShare" type="range" min="0" max="50" step="5" value="25">
+    </label>
+    <div class="toggles">
+      <label class="check"><input id="includeTests" type="checkbox" checked> include tests</label>
+      <label class="check"><input id="includeDocs" type="checkbox" checked> include docs</label>
+    </div>
+    <button id="run" class="primary">Build context pack</button>
+    <button id="sample" class="ghost">Try the offline sample repo</button>
+    <div id="log" class="log" aria-live="polite"></div>
+  </aside>
+
+  <section class="results">
+    <div id="empty" class="panel empty">
+      <h2>What you get</h2>
+      <ul>
+        <li><strong>Pruning funnel</strong> — watch duplicates and structurally redundant chunks get cut, stage by stage.</li>
+        <li><strong>Definition injection</strong> — cross-file definitions your selected code references, nothing more.</li>
+        <li><strong>Naive vs ContextPack</strong> — same budget, measured redundancy and definition coverage.</li>
+        <li><strong>Export</strong> — Markdown / JSON / plain text formatted for Claude, Codex or Cursor, plus a shareable link.</li>
+      </ul>
+      <p class="hint">Runs entirely in your browser against the public GitHub API.
+         Unauthenticated limit is 60 requests/hour; the offline sample always works.</p>
+    </div>
+
+    <div id="output" hidden>
+      <div class="panel">
+        <div class="panel-head"><h2>Budget</h2><span id="budgetSummary" class="pill"></span></div>
+        <div class="budgetbar"><div id="barSnippets"></div><div id="barDefs"></div></div>
+        <div class="legend"><span class="sw snip"></span> snippets <span class="sw def"></span> definitions <span class="sw free"></span> unused</div>
+      </div>
+
+      <div class="panel">
+        <h2>Pruning funnel <span class="sub">SaraCoder stages, lexical version</span></h2>
+        <div id="funnel"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Naive top-k vs ContextPack <span class="sub">same budget</span></h2>
+        <div id="compare"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Dependency map <span class="sub">files in the pack, arrows = definition used</span></h2>
+        <div id="graph"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Selected chunks</h2>
+        <div id="chunks"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Your context pack</h2></div>
+        <div class="exportrow">
+          <button data-export="md" class="ghost">Copy Markdown</button>
+          <button data-export="txt" class="ghost">Copy plain text</button>
+          <button data-export="json" class="ghost">Copy JSON</button>
+          <button id="download" class="ghost">Download .md</button>
+          <button id="share" class="ghost">Copy share link</button>
+        </div>
+        <pre id="packPreview" class="pack"></pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<section id="how" class="how panel">
+  <h2>How it works</h2>
+  <p>Based on <a href="https://arxiv.org/abs/2508.10068" target="_blank" rel="noopener">SaraCoder:
+     Enhancing Knowledge Density via Hierarchical Context Pruning</a> (Chen et al., arXiv:2508.10068).
+     The paper prunes an over-complete candidate pool in four stages, then allocates the freed tokens to an
+     External-Aware Identifier Disambiguator that injects only necessary cross-file dependency definitions.</p>
+  <table>
+    <tr><th>Paper stage</th><th>ContextPack implementation</th></tr>
+    <tr><td>Semantic alignment</td><td>BM25-style term scoring + identifier overlap + path hints. The paper trains a distillation model; this uses lexical signals only — the main simplification, stated plainly.</td></tr>
+    <tr><td>Exact-duplicate pruning</td><td>Content hash, then near-duplicates by 5-word shingle Jaccard ≥ 0.8.</td></tr>
+    <tr><td>Structural-similarity pruning</td><td>Drop a chunk whose identifier set is ≥85% contained in a higher-scored chunk from another file.</td></tr>
+    <tr><td>Diversity-aware reranking</td><td>MMR (λ=0.7) under the snippet budget.</td></tr>
+    <tr><td>Identifier disambiguator</td><td>Definitions referenced by selected chunks, ranked by references per token, inside the reserved definition share.</td></tr>
+  </table>
+  <p class="hint">Token counts are a chars/4 estimate. Prefer the terminal?
+     <code>python3 contextpack.py ./repo --task "..." --budget 8000</code> — zero dependencies, same pipeline.</p>
+</section>
+
+<footer>ContextPack · MIT · clean-room implementation of published ideas, no paper code copied</footer>
+<script src="app.js"></script>
+</body>
+</html>
