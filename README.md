@@ -107,3 +107,7 @@ node --check app.js
 ## Licence
 
 MIT. Paper ideas belong to their authors; no paper code was used.
+
+## Source paper
+
+[SaraCoder: Enhancing Knowledge Density via Hierarchical Context Pruning for Retrieval-Augmented Repository-Level Code Completion](https://arxiv.org/abs/2508.10068) — Xiaohan Chen, Xiang Chen, Yu Tian, Piji Li, Sheng-Jun Huang, Songcan Chen, arXiv:2508.10068. See [PAPER.md](PAPER.md). Clean-room build; simplifications stated above.
