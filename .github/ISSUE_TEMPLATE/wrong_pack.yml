@@ -1,0 +1,11 @@
+name: Wrong pack
+description: The pack kept junk or dropped the definition that mattered
+labels: [quality]
+body:
+  - type: textarea
+    id: details
+    attributes:
+      label: Repo, task, budget, and which chunk was wrong
+      description: Public repos only. The funnel numbers help a lot.
+    validations:
+      required: true

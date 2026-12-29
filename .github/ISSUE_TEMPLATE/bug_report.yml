@@ -1,0 +1,15 @@
+name: Bug report
+description: Something in the pack, funnel or export is wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Repo, task and budget you used (public repo links only, no private code)
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
